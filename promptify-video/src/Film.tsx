@@ -1,16 +1,16 @@
 import React from "react";
-import { AbsoluteFill, Sequence, useVideoConfig } from "remotion";
+import { AbsoluteFill, Freeze, Sequence, useVideoConfig } from "remotion";
 import { HtmlInCanvasMotionBlur } from "@remotion/motion-blur";
-import { Artwork } from "./components/Artwork";
+import { Glass } from "./scenes/Glass";
 import { Open } from "./scenes/Open";
 import { C, SECTION } from "./theme";
 
-// Temporary stand-in until the Glass section is built:
-// the exact frame the Open section dives into.
+// Temporary stand-in until the Stage section is built:
+// holds the last frame of the Glass section.
 const Pending: React.FC = () => (
-  <AbsoluteFill style={{ backgroundColor: C.paper }}>
-    <Artwork id="sketch" />
-  </AbsoluteFill>
+  <Freeze frame={SECTION.glass.to - SECTION.glass.from - 1}>
+    <Glass />
+  </Freeze>
 );
 
 const Sections: React.FC = () => (
@@ -18,7 +18,10 @@ const Sections: React.FC = () => (
     <Sequence name="Open" from={SECTION.open.from} durationInFrames={SECTION.open.to - SECTION.open.from}>
       <Open />
     </Sequence>
-    <Sequence name="Pending" from={SECTION.glass.from}>
+    <Sequence name="Glass" from={SECTION.glass.from} durationInFrames={SECTION.glass.to - SECTION.glass.from}>
+      <Glass />
+    </Sequence>
+    <Sequence name="Pending" from={SECTION.stage.from}>
       <Pending />
     </Sequence>
   </AbsoluteFill>

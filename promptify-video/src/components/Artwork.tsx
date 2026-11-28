@@ -254,3 +254,16 @@ const SvgArt: React.FC<{ id: Exclude<ArtId, PhotoId>; style?: React.CSSPropertie
     {ART[id]}
   </svg>
 );
+
+/** Draw an artwork inside an existing <svg>, filling (x, y, w, h) like "cover". */
+export const ArtInSvg: React.FC<{ id: ArtId; x: number; y: number; w: number; h: number }> = ({ id, x, y, w, h }) => {
+  if (id in PHOTOS) {
+    const p = PHOTOS[id as PhotoId];
+    return <image href={staticFile(p.src)} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid slice" />;
+  }
+  return (
+    <svg x={x} y={y} width={w} height={h} viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">
+      {ART[id as Exclude<ArtId, PhotoId>]}
+    </svg>
+  );
+};
