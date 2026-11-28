@@ -1,4 +1,5 @@
 import React from "react";
+import { Img, staticFile } from "remotion";
 import { C, FONT_DISPLAY, FONT_UI } from "../theme";
 
 /**
@@ -16,7 +17,16 @@ export type ArtId =
   | "swiss"
   | "shapes"
   | "prompt"
-  | "landscape";
+  | "landscape"
+  | PhotoId;
+
+// Real photos supplied by the user (public/images).
+export type PhotoId = "adminMemantau" | "fotoKardus" | "layoutEbook";
+const PHOTOS: Record<PhotoId, { src: string; position: string }> = {
+  adminMemantau: { src: "images/admin-memantau.jpg", position: "50% 40%" },
+  fotoKardus: { src: "images/foto-kardus.jpg", position: "50% 35%" },
+  layoutEbook: { src: "images/layout-ebook.jpg", position: "45% 50%" },
+};
 
 const D = { fontFamily: FONT_DISPLAY, fontWeight: 800 } as const;
 const U = { fontFamily: FONT_UI, fontWeight: 500 } as const;
@@ -99,7 +109,7 @@ const PairLayout: React.FC<{ final: boolean }> = ({ final }) => {
   );
 };
 
-const ART: Record<ArtId, React.ReactNode> = {
+const ART: Record<Exclude<ArtId, PhotoId>, React.ReactNode> = {
   sketch: <PairLayout final={false} />,
   final: <PairLayout final />,
   type: (
@@ -222,7 +232,20 @@ const ART: Record<ArtId, React.ReactNode> = {
   ),
 };
 
-export const Artwork: React.FC<{ id: ArtId; style?: React.CSSProperties }> = ({ id, style }) => (
+export const Artwork: React.FC<{ id: ArtId; style?: React.CSSProperties }> = ({ id, style }) => {
+  if (id in PHOTOS) {
+    const p = PHOTOS[id as PhotoId];
+    return (
+      <Img
+        src={staticFile(p.src)}
+        style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: p.position, display: "block", ...style }}
+      />
+    );
+  }
+  return <SvgArt id={id as Exclude<ArtId, PhotoId>} style={style} />;
+};
+
+const SvgArt: React.FC<{ id: Exclude<ArtId, PhotoId>; style?: React.CSSProperties }> = ({ id, style }) => (
   <svg
     viewBox="0 0 600 800"
     preserveAspectRatio="xMidYMid slice"

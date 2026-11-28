@@ -49,10 +49,10 @@ const TILES: { art: ArtId; slot: string; origin: string; axis: "x" | "y"; ring: 
   { art: "swiss", slot: "D", origin: "left center", axis: "x", ring: 2 },
   { art: "prompt", slot: "E1", origin: "right center", axis: "x", ring: 1 },
   { art: "type", slot: "B1", origin: "center", axis: "x", ring: 0 },
-  { art: "spread", slot: "C", origin: "left center", axis: "x", ring: 1 },
+  { art: "layoutEbook", slot: "C", origin: "left center", axis: "x", ring: 1 },
   { art: "kinetic", slot: "E2", origin: "right center", axis: "x", ring: 2 },
-  { art: "landscape", slot: "F", origin: "center top", axis: "y", ring: 1 },
-  { art: "shapes", slot: "G", origin: "left center", axis: "x", ring: 2 },
+  { art: "fotoKardus", slot: "F", origin: "center top", axis: "y", ring: 1 },
+  { art: "adminMemantau", slot: "G", origin: "left center", axis: "x", ring: 2 },
 ];
 
 const IRIS_R = 360;
@@ -69,10 +69,10 @@ export const OPEN_T = {
   click1: 204,
   irisClose: 214, // b8: blades close
   irisOpen: 246, // b9: spring open onto artwork
-  toRect: 274, // b10: circle -> tile
-  unfoldPlus: 288,
-  unfoldCorner: 302, // b11: corners unfold
-  bento: 310, // reorganize into bento
+  toRect: 272, // b10: circle -> tile
+  unfoldPlus: 282,
+  unfoldCorner: 292, // b11: corners unfold
+  bento: 300, // reorganize into bento (settled by ~326)
   click2: 334, // b12: click the tile
   diveFrom: 332,
   diveTo: 360, // lands on the drop (beat 13)
@@ -139,7 +139,7 @@ export const Open: React.FC = () => {
   // ---------- grid unfold + bento ----------
   const u1 = Math.max(0, sp(f, T.unfoldPlus, SNAPPY));
   const u2 = Math.max(0, sp(f, T.unfoldCorner, SNAPPY));
-  const bento = sp(f, T.bento, SMOOTH);
+  const bento = sp(f, T.bento, { damping: 21, stiffness: 120, mass: 1 }); // ~critical, no overshoot
 
   // ---------- cursor path ----------
   const inP = sp(f, T.cursorIn, SMOOTH);
