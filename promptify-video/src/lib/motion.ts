@@ -3,11 +3,11 @@ import { FPS } from "../theme";
 
 export type SpringCfg = { damping?: number; stiffness?: number; mass?: number };
 
-// Presets
-export const SNAPPY: SpringCfg = { damping: 18, stiffness: 220, mass: 0.7 };
-export const SMOOTH: SpringCfg = { damping: 200, stiffness: 160, mass: 1 };
-export const BOUNCY: SpringCfg = { damping: 11, stiffness: 180, mass: 0.8 };
-export const POP: SpringCfg = { damping: 13, stiffness: 260, mass: 0.6 };
+// Presets (tuned for a calmer, smoother feel; settle in ~0.5-0.8 s)
+export const SNAPPY: SpringCfg = { damping: 22, stiffness: 120, mass: 1 }; // ~no overshoot
+export const SMOOTH: SpringCfg = { damping: 30, stiffness: 90, mass: 1.1 }; // soft glide
+export const BOUNCY: SpringCfg = { damping: 15, stiffness: 110, mass: 1 }; // one gentle overshoot
+export const POP: SpringCfg = { damping: 16, stiffness: 150, mass: 0.9 }; // icon pops
 
 /** Closed-form-per-frame spring step 0 -> 1 starting at `at`. */
 export const sp = (frame: number, at: number, cfg: SpringCfg = SNAPPY) =>

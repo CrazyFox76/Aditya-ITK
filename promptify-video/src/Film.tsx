@@ -1,5 +1,6 @@
 import React from "react";
-import { AbsoluteFill, Sequence } from "remotion";
+import { AbsoluteFill, Sequence, useVideoConfig } from "remotion";
+import { HtmlInCanvasMotionBlur } from "@remotion/motion-blur";
 import { Artwork } from "./components/Artwork";
 import { Open } from "./scenes/Open";
 import { C, SECTION } from "./theme";
@@ -12,15 +13,25 @@ const Pending: React.FC = () => (
   </AbsoluteFill>
 );
 
-export const Film: React.FC = () => {
+const Sections: React.FC = () => (
+  <AbsoluteFill style={{ backgroundColor: C.paper }}>
+    <Sequence name="Open" from={SECTION.open.from} durationInFrames={SECTION.open.to - SECTION.open.from}>
+      <Open />
+    </Sequence>
+    <Sequence name="Pending" from={SECTION.glass.from}>
+      <Pending />
+    </Sequence>
+  </AbsoluteFill>
+);
+
+export type FilmProps = { motionBlur: boolean };
+
+export const Film: React.FC<FilmProps> = ({ motionBlur }) => {
+  const { width, height } = useVideoConfig();
+  if (!motionBlur) return <Sections />;
   return (
-    <AbsoluteFill style={{ backgroundColor: C.paper }}>
-      <Sequence name="Open" from={SECTION.open.from} durationInFrames={SECTION.open.to - SECTION.open.from}>
-        <Open />
-      </Sequence>
-      <Sequence name="Pending" from={SECTION.glass.from}>
-        <Pending />
-      </Sequence>
-    </AbsoluteFill>
+    <HtmlInCanvasMotionBlur width={width} height={height} samples={8} shutterAngle={180}>
+      <Sections />
+    </HtmlInCanvasMotionBlur>
   );
 };

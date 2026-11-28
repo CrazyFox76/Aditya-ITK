@@ -7,17 +7,20 @@ import { BOUNCY, chain, lerp, lerpRect, map, Rect, SMOOTH, SNAPPY, sp } from "..
 import { C, FONT_DISPLAY, FONT_UI, H, W } from "../theme";
 
 // ---- Wordmark geometry (world coords, origin = screen center) ----
-// Measured: "Promptify" in Inter Tight 800 @150px, letter-spacing -6 => 644px.
+// Archivo 800 @126px, wdth 125, letter-spacing -2.5 => letters ~739px wide.
+// Letters are right-anchored to the underscore so narrowing wdth and
+// scaling both pull them toward it while the glyphs stay touching.
 export const WM = {
-  size: 150,
-  letterX: -365,
-  letterW: 644,
-  baseline: 43,
-  usX: 289,
-  usW: 76,
-  usH: 18,
+  size: 126,
+  tracking: -2.5,
+  baseline: 34,
+  lineTopOffset: 105.2, // baseline position inside a 126px line box
+  gap: 8,
+  usX: 342,
+  usW: 63,
+  usH: 15,
 };
-export const US_RECT: Rect = { x: WM.usX, y: WM.baseline + 8, w: WM.usW, h: WM.usH };
+export const US_RECT: Rect = { x: WM.usX, y: WM.baseline + 6, w: WM.usW, h: WM.usH };
 export const PILL_RECT: Rect = { x: -300, y: -68, w: 600, h: 136 };
 
 // ---- Grid -> bento ----
@@ -28,7 +31,7 @@ const gridRect = (i: number): Rect => {
   const cy = (Math.floor(i / 3) - 1) * 424;
   return { x: cx - TW / 2, y: cy - TH / 2, w: TW, h: TH };
 };
-const BENTO: Record<string, Rect> = {
+export const BENTO: Record<string, Rect> = {
   A: { x: -474, y: -650, w: 462, h: 820 },
   B1: { x: 12, y: -650, w: 225, h: 398 },
   B2: { x: 249, y: -650, w: 225, h: 398 },
@@ -39,7 +42,7 @@ const BENTO: Record<string, Rect> = {
   F: { x: -150, y: 194, w: 300, h: 456 },
   G: { x: 174, y: 194, w: 300, h: 456 },
 };
-// grid index -> [art, bento slot, unfold origin]
+// grid index -> art, bento slot, paper-fold origin
 const TILES: { art: ArtId; slot: string; origin: string; axis: "x" | "y"; ring: 0 | 1 | 2 }[] = [
   { art: "sketch", slot: "A", origin: "right center", axis: "x", ring: 2 },
   { art: "coffee", slot: "B2", origin: "center bottom", axis: "y", ring: 1 },
@@ -55,24 +58,26 @@ const TILES: { art: ArtId; slot: string; origin: string; axis: "x" | "y"; ring: 
 const IRIS_R = 360;
 const LABEL = "Tulis prompt";
 
-// ---- Key frames (60 fps, beat = 30f) ----
-const T = {
-  squeeze1: 6,
-  squeeze2: 32,
-  pill: 60,
-  typeStart: 92,
-  cursorIn: 118,
-  click1: 140,
-  irisClose: 150,
-  irisOpen: 168,
-  toRect: 186,
-  unfoldPlus: 194,
-  unfoldCorner: 202,
-  bento: 208,
-  click2: 226,
-  diveFrom: 224,
-  diveTo: 240,
+// ---- Key frames (60 fps, beat = 30f, 12 beats = 360f) ----
+export const OPEN_T = {
+  wdth: 26, // b1-b2: letters narrow (wdth 125 -> 62.5)
+  squeeze: 62, // b3: remaining geometry scales into the underscore
+  camIn: 86,
+  pill: 92, // b4: underscore grows into the pill
+  typeStart: 128, // b5-b6: label types, 3f per char
+  cursorIn: 176, // b7: cursor arrives
+  click1: 204,
+  irisClose: 214, // b8: blades close
+  irisOpen: 246, // b9: spring open onto artwork
+  toRect: 274, // b10: circle -> tile
+  unfoldPlus: 288,
+  unfoldCorner: 302, // b11: corners unfold
+  bento: 310, // reorganize into bento
+  click2: 334, // b12: click the tile
+  diveFrom: 332,
+  diveTo: 360, // lands on the drop (beat 13)
 };
+const T = OPEN_T;
 
 const box = (r: Rect, extra?: React.CSSProperties): React.CSSProperties => ({
   position: "absolute",
@@ -88,44 +93,39 @@ export const Open: React.FC = () => {
 
   // ---------- camera ----------
   const zoom = chain(f, 1, [
-    { at: 52, to: 1.16, cfg: SMOOTH },
-    { at: 146, to: 1, cfg: SMOOTH },
-    { at: 196, to: 0.98, cfg: SMOOTH },
+    { at: T.camIn, to: 1.14, cfg: SMOOTH },
+    { at: T.click1 + 2, to: 1, cfg: SMOOTH },
+    { at: T.toRect + 6, to: 0.97, cfg: SMOOTH },
   ]);
-  const camY = chain(f, 0, [
-    { at: 52, to: 0, cfg: SMOOTH },
-    { at: 196, to: 0, cfg: SMOOTH },
-  ]);
-  const dive = map(f, [T.diveFrom, T.diveTo], [0, 1], Easing.bezier(0.65, 0, 0.25, 1));
+  const dive = map(f, [T.diveFrom, T.diveTo], [0, 1], Easing.bezier(0.6, 0, 0.2, 1));
   const A = BENTO.A;
   const diveScale = Math.max(W / A.w, H / A.h);
   const cam = {
     x: lerp(0, A.x + A.w / 2, dive),
-    y: lerp(camY, A.y + A.h / 2, dive),
+    y: lerp(0, A.y + A.h / 2, dive),
     s: lerp(zoom, diveScale, dive),
   };
 
-  // ---------- wordmark squeeze ----------
-  const c = Math.max(0, chain(f, 1, [
-    { at: T.squeeze1, to: 0.55, cfg: SNAPPY },
-    { at: T.squeeze2, to: 0, cfg: SNAPPY },
-  ]));
-  const lettersVisible = c > 0.002;
+  // ---------- wordmark: narrow wdth first, then scale ----------
+  const wd = lerp(125, 62.5, Math.min(1, sp(f, T.wdth, SMOOTH)));
+  const sx = Math.max(0, 1 - sp(f, T.squeeze, SNAPPY));
+  const lettersVisible = sx > 0.003;
 
   // ---------- underscore -> pill ----------
-  const pp = sp(f, T.pill, { damping: 14, stiffness: 200, mass: 0.8 });
+  const pp = sp(f, T.pill, BOUNCY);
   const pc = Math.min(1, Math.max(0, pp));
   const pillR = lerpRect(US_RECT, PILL_RECT, pp);
   const pillRadius = lerp(3, 68, pc);
   const pillColor = interpolateColors(pc, [0, 1], [C.blue, C.ink]);
-  const typed = Math.max(0, Math.min(LABEL.length, Math.floor((f - T.typeStart) / 2)));
-  const caretOn = f >= T.typeStart - 6 && (f < T.typeStart + LABEL.length * 2 + 4 || Math.floor(f / 15) % 2 === 0);
+  const typed = Math.max(0, Math.min(LABEL.length, Math.floor((f - T.typeStart) / 3)));
+  const typingDone = T.typeStart + LABEL.length * 3;
+  const caretOn = f >= T.typeStart - 10 && (f < typingDone + 6 || Math.floor((f - typingDone) / 18) % 2 === 0);
   const c1 = clickState(f, T.click1);
   const pillPress = 1 - 0.05 * c1.press;
 
   // ---------- iris ----------
   const irisOpen = chain(f, 1, [
-    { at: T.irisClose, to: 0, cfg: { damping: 22, stiffness: 260, mass: 0.7 } },
+    { at: T.irisClose, to: 0, cfg: { damping: 26, stiffness: 140, mass: 1 } },
     { at: T.irisOpen, to: 1, cfg: BOUNCY },
   ]);
   const irisActive = f >= T.irisClose && f < T.toRect;
@@ -133,25 +133,21 @@ export const Open: React.FC = () => {
 
   // ---------- circle -> tile ----------
   const q = sp(f, T.toRect, SNAPPY);
-  const circleRect = lerpRect(
-    { x: -IRIS_R, y: -IRIS_R, w: 2 * IRIS_R, h: 2 * IRIS_R },
-    gridRect(4),
-    q,
-  );
+  const circleRect = lerpRect({ x: -IRIS_R, y: -IRIS_R, w: 2 * IRIS_R, h: 2 * IRIS_R }, gridRect(4), q);
   const circleRadius = lerp(IRIS_R, 28, Math.min(1, q));
 
   // ---------- grid unfold + bento ----------
   const u1 = Math.max(0, sp(f, T.unfoldPlus, SNAPPY));
   const u2 = Math.max(0, sp(f, T.unfoldCorner, SNAPPY));
-  const bento = sp(f, T.bento, { damping: 24, stiffness: 170, mass: 0.9 });
+  const bento = sp(f, T.bento, SMOOTH);
 
   // ---------- cursor path ----------
   const inP = sp(f, T.cursorIn, SMOOTH);
-  const awayP = sp(f, T.click1 + 10, SMOOTH);
-  const toTile = sp(f, T.bento + 4, SMOOTH);
+  const awayP = sp(f, T.click1 + 14, SMOOTH);
+  const toTile = sp(f, T.bento + 2, SMOOTH);
   const tileTarget = { x: A.x + A.w * 0.55, y: A.y + A.h * 0.5 };
-  let cx = lerp(460, 170, inP);
-  let cy = lerp(760, 40, inP);
+  let cx = lerp(470, 170, inP);
+  let cy = lerp(820, 40, inP);
   cx = lerp(cx, 430, awayP);
   cy = lerp(cy, 560, awayP);
   cx = lerp(cx, tileTarget.x, toTile);
@@ -176,33 +172,31 @@ export const Open: React.FC = () => {
           transform: `translate(${W / 2}px, ${H / 2}px) scale(${cam.s}) translate(${-cam.x}px, ${-cam.y}px)`,
         }}
       >
-        {/* Wordmark letters, squeezed toward the underscore */}
+        {/* Wordmark letters: right edge pinned next to the underscore */}
         {lettersVisible ? (
           <div
             style={{
               position: "absolute",
-              left: WM.letterX,
-              top: WM.baseline - 129.5,
-              width: WM.letterW,
-              height: 150,
-              lineHeight: "150px",
+              right: -(WM.usX - WM.gap),
+              top: WM.baseline - WM.lineTopOffset,
+              height: WM.size,
+              lineHeight: `${WM.size}px`,
               fontFamily: FONT_DISPLAY,
               fontWeight: 800,
+              fontStretch: `${wd}%`,
               fontSize: WM.size,
-              letterSpacing: -6,
+              letterSpacing: WM.tracking,
               color: C.ink,
               whiteSpace: "nowrap",
-              transformOrigin: `${WM.letterW + 10}px 50%`,
-              scale: `${c} 1`,
+              transformOrigin: "100% 50%",
+              scale: `${sx} 1`,
             }}
           >
             Promptify
           </div>
         ) : null}
 
-        {showUnderscore ? (
-          <div style={box(US_RECT, { backgroundColor: C.blue, borderRadius: 3 })} />
-        ) : null}
+        {showUnderscore ? <div style={box(US_RECT, { backgroundColor: C.blue, borderRadius: 3 })} /> : null}
 
         {/* Pill with typed label */}
         {showPill ? (
@@ -233,14 +227,7 @@ export const Open: React.FC = () => {
               <span style={{ position: "relative", width: 0, height: 56 }}>
                 {caretOn ? (
                   <span
-                    style={{
-                      position: "absolute",
-                      left: 3,
-                      top: 0,
-                      width: 5,
-                      height: 56,
-                      backgroundColor: C.blue,
-                    }}
+                    style={{ position: "absolute", left: 3, top: 0, width: 5, height: 56, backgroundColor: C.blue }}
                   />
                 ) : null}
               </span>
@@ -249,14 +236,14 @@ export const Open: React.FC = () => {
           </div>
         ) : null}
 
-        {/* Grid tiles (behind the center tile) */}
+        {/* Grid tiles unfold like paper, then settle into a bento */}
         {showGrid
           ? TILES.map((t, i) => {
               if (i === 4) return null;
               const u = t.ring === 1 ? u1 : u2;
               const r = lerpRect(gridRect(i), BENTO[t.slot], bento);
               const isA = t.slot === "A";
-              const unfold = Math.min(1.02, u);
+              const unfold = Math.min(1.01, u);
               return (
                 <div
                   key={i}
