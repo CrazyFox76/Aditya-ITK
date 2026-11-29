@@ -30,7 +30,7 @@ const T = GLASS_T;
 
 const WORD = "prompt";
 const WORD_FONT = { family: FONT_DISPLAY, weight: 800, size: 210, stretch: "expanded", tracking: -3 };
-const WORD_CY = 860;
+const WORD_CY = 1320; // bottom UI zone: word, droplet and toolbar share one spot
 const DROP_R = 74;
 
 const TOOLBAR: Rect = { x: 90, y: 1214, w: 900, h: 212 };
@@ -39,10 +39,10 @@ const KNOB_R = 56;
 const KNOB_X0 = TRACK.x + 64;
 const KNOB_X1 = TRACK.x + TRACK.w - 64;
 const KNOB_Y = TRACK.y + TRACK.h / 2;
-const ORB = { cx: 540, cy: 820, r: 300 };
-export const SCREEN: Rect = { x: 180, y: 200, w: 720, h: 1520 };
-export const SCREEN_R = 96;
-export const CARD: Rect = { x: 216, y: 796, w: 648, h: 888 };
+const ORB = { cx: 540, cy: 900, r: 300 }; // sits exactly on the poster circle
+export const SCREEN: Rect = { x: 0, y: 0, w: W, h: H }; // orb grows into a full-frame screen
+export const SCREEN_R = 0;
+export const CARD: Rect = { x: 140, y: 680, w: 800, h: 760 };
 const LABELS = ["Tujuan", "Konteks", "Batasan", "Format"];
 
 const slotX = (i: number) => TOOLBAR.x + 112.5 + i * 225;
@@ -103,7 +103,7 @@ export const Glass: React.FC = () => {
     { at: T.camIn, to: 1.06, cfg: SMOOTH },
     { at: T.slider, to: 1, cfg: SMOOTH },
   ]);
-  const pivot = { x: 540, y: 1320 };
+  const pivot = { x: 540, y: 1060 }; // keeps the top chip inside the frame while zoomed
   const ICON_Y = 1282;
 
   // ---------- glass word ----------
@@ -200,6 +200,7 @@ export const Glass: React.FC = () => {
   const pp = Math.min(1, Math.max(0, sp(g, T.paper, SNAPPY)));
   const paperRect = lerpRect(CARD, SCREEN, pp);
   const paperRadius = lerp(48, SCREEN_R, pp);
+  const HEAD_X = CARD.x;
 
   const headRise = T.head.map((at) => (1 - Math.min(1, sp(g, at, SNAPPY))) * 110);
 
@@ -338,7 +339,7 @@ export const Glass: React.FC = () => {
                 </clipPath>
               </defs>
               <g clipPath="url(#photoClip)">
-                <ArtInSvg id="fotoKardus" x={photoRect.x} y={photoRect.y} w={photoRect.w} h={photoRect.h} />
+                <ArtInSvg id="fotoKardus" x={photoRect.x} y={photoRect.y} w={photoRect.w} h={photoRect.h} align="top" />
               </g>
             </g>
           ) : null}
@@ -348,17 +349,17 @@ export const Glass: React.FC = () => {
             <g>
               <defs>
                 <clipPath id="headClip">
-                  <rect x={SCREEN.x} y={360} width={SCREEN.w} height={260} />
+                  <rect x={0} y={340} width={W} height={280} />
                 </clipPath>
               </defs>
               <g clipPath="url(#headClip)">
                 {["Dari prompt", "jadi karya."].map((line, i) => (
                   <text
                     key={line}
-                    x={CARD.x + 4}
-                    y={480 + i * 100 + headRise[i]}
+                    x={HEAD_X + 2}
+                    y={470 + i * 104 + headRise[i]}
                     fill={i === 1 ? C.blue : C.ink}
-                    style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 76, fontStretch: "125%", letterSpacing: -2 }}
+                    style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 86, fontStretch: "125%", letterSpacing: -2 }}
                   >
                     {line}
                   </text>

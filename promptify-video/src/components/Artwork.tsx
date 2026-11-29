@@ -3,7 +3,8 @@ import { Img, staticFile } from "remotion";
 import { C, FONT_DISPLAY, FONT_UI } from "../theme";
 
 /**
- * Placeholder design artworks drawn in SVG (viewBox 600x800, 3:4).
+ * Placeholder design artworks drawn in SVG (viewBox 600x800, 3:4;
+ * the sketch/final pair is native 9:16).
  * They fill any box with "slice" so tiles can change shape freely.
  * Swap these for real images later without touching the motion.
  */
@@ -31,78 +32,66 @@ const PHOTOS: Record<PhotoId, { src: string; position: string }> = {
 const D = { fontFamily: FONT_DISPLAY, fontWeight: 800 } as const;
 const U = { fontFamily: FONT_UI, fontWeight: 500 } as const;
 
-// Shared layout for the sketch/final pair: identical framing.
+// Sketch/final pair, drawn natively in 9:16 (viewBox 1080x1920) with fixed
+// zones so UI never lands on content:
+//   top 150-520 headline | middle 590-1200 hero | bottom 1210-1430 empty (UI)
+export const TALL_IDS = ["sketch", "final"] as const;
 const PairLayout: React.FC<{ final: boolean }> = ({ final }) => {
   const bg = final ? "#FF6A3D" : "#E8E2D6";
+  const dot = final ? "#F0582A" : "#D6CEBF";
   const stroke = final ? "none" : C.ink;
-  const sw = 3;
+  const sw = 5;
+  const pid = final ? "dots-final" : "dots-sketch";
   return (
     <>
-      <rect width={600} height={800} fill={bg} />
-      {/* sun / circle */}
-      <circle
-        cx={300}
-        cy={330}
-        r={170}
-        fill={final ? "#FFD23F" : "none"}
-        stroke={stroke}
-        strokeWidth={sw}
-        strokeDasharray={final ? undefined : "10 8"}
-      />
-      {/* bottle */}
-      <rect
-        x={250}
-        y={190}
-        width={100}
-        height={300}
-        rx={36}
-        fill={final ? C.blue : "none"}
-        stroke={stroke}
-        strokeWidth={sw}
-      />
-      <rect
-        x={276}
-        y={150}
-        width={48}
-        height={50}
-        rx={10}
-        fill={final ? C.ink : "none"}
-        stroke={stroke}
-        strokeWidth={sw}
-      />
-      <rect
-        x={262}
-        y={300}
-        width={76}
-        height={90}
-        rx={10}
-        fill={final ? C.white : "none"}
-        stroke={stroke}
-        strokeWidth={sw}
-      />
-      {/* headline */}
+      <defs>
+        <pattern id={pid} width={36} height={36} patternUnits="userSpaceOnUse">
+          <circle cx={18} cy={18} r={3.2} fill={dot} />
+        </pattern>
+      </defs>
+      <rect width={1080} height={1920} fill={bg} />
+      <rect width={1080} height={1920} fill={`url(#${pid})`} />
+      {/* top chip */}
       {final ? (
         <>
-          <text x={300} y={600} textAnchor="middle" fontSize={78} fill={C.ink} style={D}>
-            SEGAR
-          </text>
-          <text x={300} y={676} textAnchor="middle" fontSize={78} fill={C.white} style={D}>
-            TIAP HARI
-          </text>
-          <text x={300} y={738} textAnchor="middle" fontSize={24} fill={C.ink} style={U}>
-            Minuman dingin · mulai 8K
+          <rect x={90} y={120} width={250} height={68} rx={34} fill={C.ink} />
+          <text x={215} y={165} textAnchor="middle" fontSize={30} fill={C.white} style={D}>
+            FRESH CO.
           </text>
         </>
       ) : (
         <>
-          <path d="M150 585 q40 -18 80 0 t80 0 t80 0 t60 0" stroke={C.ink} strokeWidth={sw} fill="none" />
-          <path d="M120 660 q45 -18 90 0 t90 0 t90 0 t90 0" stroke={C.ink} strokeWidth={sw} fill="none" />
-          <line x1={220} y1={730} x2={380} y2={730} stroke={C.ink} strokeWidth={sw} />
-          <line x1={250} y1={300} x2={350} y2={390} stroke={C.ink} strokeWidth={2} />
-          <line x1={350} y1={300} x2={250} y2={390} stroke={C.ink} strokeWidth={2} />
-          <text x={40} y={60} fontSize={22} fill={C.ink} style={U}>
+          <rect x={90} y={120} width={230} height={68} rx={34} fill="none" stroke={C.ink} strokeWidth={3} strokeDasharray="10 8" />
+          <text x={205} y={165} textAnchor="middle" fontSize={30} fill={C.ink} style={U}>
             draft_01
           </text>
+        </>
+      )}
+      {/* headline zone */}
+      {final ? (
+        <>
+          <text x={540} y={350} textAnchor="middle" fontSize={140} fill={C.ink} style={D}>
+            SEGAR
+          </text>
+          <text x={540} y={490} textAnchor="middle" fontSize={140} fill={C.white} style={D}>
+            TIAP HARI
+          </text>
+        </>
+      ) : (
+        <>
+          <path d="M300 320 q50 -26 100 0 t100 0 t100 0 t80 0" stroke={C.ink} strokeWidth={sw} fill="none" strokeLinecap="round" />
+          <path d="M200 455 q55 -26 110 0 t110 0 t110 0 t110 0 t110 0" stroke={C.ink} strokeWidth={sw} fill="none" strokeLinecap="round" />
+        </>
+      )}
+      {/* hero: circle + bottle */}
+      <circle cx={540} cy={900} r={300} fill={final ? "#FFD23F" : "none"} stroke={stroke} strokeWidth={sw} strokeDasharray={final ? undefined : "16 12"} />
+      <rect x={455} y={640} width={170} height={520} rx={64} fill={final ? C.blue : "none"} stroke={stroke} strokeWidth={sw} />
+      <rect x={500} y={574} width={80} height={78} rx={16} fill={final ? C.ink : "none"} stroke={stroke} strokeWidth={sw} />
+      <rect x={478} y={850} width={124} height={150} rx={16} fill={final ? C.white : "none"} stroke={stroke} strokeWidth={sw} />
+      {final ? null : (
+        <>
+          <line x1={478} y1={850} x2={602} y2={1000} stroke={C.ink} strokeWidth={3} />
+          <line x1={602} y1={850} x2={478} y2={1000} stroke={C.ink} strokeWidth={3} />
         </>
       )}
     </>
@@ -245,9 +234,11 @@ export const Artwork: React.FC<{ id: ArtId; style?: React.CSSProperties }> = ({ 
   return <SvgArt id={id as Exclude<ArtId, PhotoId>} style={style} />;
 };
 
+const viewBoxOf = (id: ArtId) => ((TALL_IDS as readonly string[]).includes(id) ? "0 0 1080 1920" : "0 0 600 800");
+
 const SvgArt: React.FC<{ id: Exclude<ArtId, PhotoId>; style?: React.CSSProperties }> = ({ id, style }) => (
   <svg
-    viewBox="0 0 600 800"
+    viewBox={viewBoxOf(id)}
     preserveAspectRatio="xMidYMid slice"
     style={{ width: "100%", height: "100%", display: "block", ...style }}
   >
@@ -256,13 +247,21 @@ const SvgArt: React.FC<{ id: Exclude<ArtId, PhotoId>; style?: React.CSSPropertie
 );
 
 /** Draw an artwork inside an existing <svg>, filling (x, y, w, h) like "cover". */
-export const ArtInSvg: React.FC<{ id: ArtId; x: number; y: number; w: number; h: number }> = ({ id, x, y, w, h }) => {
+export const ArtInSvg: React.FC<{ id: ArtId; x: number; y: number; w: number; h: number; align?: "top" | "center" }> = ({
+  id,
+  x,
+  y,
+  w,
+  h,
+  align = "center",
+}) => {
+  const par = align === "top" ? "xMidYMin slice" : "xMidYMid slice";
   if (id in PHOTOS) {
     const p = PHOTOS[id as PhotoId];
-    return <image href={staticFile(p.src)} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid slice" />;
+    return <image href={staticFile(p.src)} x={x} y={y} width={w} height={h} preserveAspectRatio={par} />;
   }
   return (
-    <svg x={x} y={y} width={w} height={h} viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">
+    <svg x={x} y={y} width={w} height={h} viewBox={viewBoxOf(id)} preserveAspectRatio={par}>
       {ART[id as Exclude<ArtId, PhotoId>]}
     </svg>
   );
